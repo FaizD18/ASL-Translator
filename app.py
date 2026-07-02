@@ -1,13 +1,8 @@
-"""
-ASL Translator — a Gradio app that translates between American Sign Language
-hand signs and text. This is the UI layer; all model logic lives in inference.py.
+"""Gradio UI for the ASL Translator. Model logic lives in inference.py.
 
-  • Live Camera : continuous webcam streaming with the predicted letter live.
-  • Sign → Text : capture a frame (or upload a photo) and build a sentence.
-  • Text → Sign : type a word or sentence and see the ASL fingerspelling for it.
-
-Designed to run locally (`python app.py`) and to deploy as-is to a
-Hugging Face Space (SDK: gradio, app_file: app.py).
+Three tabs: live webcam streaming, snapshot detection with a sentence
+builder, and text-to-fingerspelling. Runs locally with `python app.py`
+or as a Hugging Face Space (app_file: app.py).
 """
 
 import base64
@@ -39,7 +34,6 @@ def _letter_data_uri(letter: str) -> str | None:
     return f"data:image/png;base64,{data}"
 
 
-# Preload every letter image once so the Text → Sign view is self-contained.
 LETTER_URIS = {c.lower(): _letter_data_uri(c) for c in CLASS_NAMES}
 
 
@@ -162,10 +156,8 @@ def text_to_signs(text: str) -> str:
 # --------------------------------------------------------------------------- #
 # UI
 # --------------------------------------------------------------------------- #
-# Design language: Apple's typography-led minimalism on a soft gray canvas,
-# Airbnb's white cards and soft shadows, Uber's black pill CTAs. One accent
-# color (Apple blue) used sparingly. The *_dark values mirror the light ones
-# so the app looks identical for dark-mode visitors.
+# Light theme with a single coral accent. The *_dark values mirror the light
+# ones so dark-mode visitors see the same design.
 THEME = gr.themes.Base(
     primary_hue="blue",
     neutral_hue="gray",
@@ -173,7 +165,7 @@ THEME = gr.themes.Base(
           "SF Pro Text", "Helvetica Neue", "sans-serif"],
     font_mono=[gr.themes.GoogleFont("JetBrains Mono"), "SF Mono", "ui-monospace", "monospace"],
 ).set(
-    body_background_fill="#f5f5f7", body_background_fill_dark="#f5f5f7",
+    body_background_fill="#f7f6f4", body_background_fill_dark="#f7f6f4",
     body_text_color="#1d1d1f", body_text_color_dark="#1d1d1f",
     body_text_color_subdued="#6e6e73", body_text_color_subdued_dark="#6e6e73",
     background_fill_primary="#ffffff", background_fill_primary_dark="#ffffff",
@@ -188,7 +180,7 @@ THEME = gr.themes.Base(
     border_color_primary="#e8e8ed", border_color_primary_dark="#e8e8ed",
     input_background_fill="#ffffff", input_background_fill_dark="#ffffff",
     input_border_color="#d2d2d7", input_border_color_dark="#d2d2d7",
-    input_border_color_focus="#0071e3", input_border_color_focus_dark="#0071e3",
+    input_border_color_focus="#FF385C", input_border_color_focus_dark="#FF385C",
     button_large_radius="999px",
     button_small_radius="999px",
     button_primary_background_fill="#1d1d1f", button_primary_background_fill_dark="#1d1d1f",
@@ -199,7 +191,10 @@ THEME = gr.themes.Base(
     button_secondary_text_color="#1d1d1f", button_secondary_text_color_dark="#1d1d1f",
     button_secondary_border_color="#d2d2d7", button_secondary_border_color_dark="#d2d2d7",
     # gr.Label confidence bars
-    stat_background_fill="#0071e3", stat_background_fill_dark="#0071e3",
+    stat_background_fill="#FF385C", stat_background_fill_dark="#FF385C",
+    # Loading spinners + derived accents would otherwise inherit primary_hue blue
+    loader_color="#FF385C", loader_color_dark="#FF385C",
+    color_accent_soft="#FFF1F2", color_accent_soft_dark="#FFF1F2",
 )
 
 CSS = """
@@ -207,7 +202,7 @@ CSS = """
 @keyframes popIn    { from { opacity:0; transform: scale(.9) translateY(4px); } to { opacity:1; transform: scale(1) translateY(0); } }
 @keyframes pulse    { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.5; transform:scale(.8); } }
 
-gradio-app { background: #f5f5f7 !important; }
+gradio-app { background: #f7f6f4 !important; }
 .gradio-container { max-width: 1040px !important; margin: 0 auto !important; background: transparent !important; }
 
 /* Entrance */
@@ -219,15 +214,15 @@ gradio-app { background: #f5f5f7 !important; }
     position: sticky; top: 0; z-index: 100;
     display: flex; align-items: center; justify-content: space-between;
     margin: 0 -8px; padding: 14px 8px;
-    background: rgba(245,245,247,.82); backdrop-filter: saturate(180%) blur(20px);
+    background: rgba(247,246,244,.82); backdrop-filter: saturate(180%) blur(20px);
     border-bottom: 1px solid rgba(0,0,0,.08);
 }
 #topbar .brand { font-weight: 600; font-size: .95rem; color: #1d1d1f; letter-spacing: -.01em; }
 #topbar a { color: #6e6e73; font-size: .85rem; text-decoration: none; font-weight: 500; }
-#topbar a:hover { color: #0071e3; }
+#topbar a:hover { color: #E31C5F; }
 
 /* ---------------------------------------------------------------- hero */
-#hero { text-align: center; padding: 58px 20px 44px; }
+#hero { text-align: center; padding: 36px 20px 28px; }
 #hero .eyebrow {
     display: inline-flex; align-items: center; gap: 7px;
     font-size: .8rem; font-weight: 500; color: #1d1d1f;
@@ -235,12 +230,17 @@ gradio-app { background: #f5f5f7 !important; }
     padding: 6px 14px; margin-bottom: 22px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
 }
 #hero .eyebrow .dot {
-    width: 7px; height: 7px; border-radius: 50%; background: #30d158;
+    width: 7px; height: 7px; border-radius: 50%; background: #FF385C;
     animation: pulse 2.4s ease-in-out infinite;
 }
 #hero h1 {
-    font-size: 3.6rem; font-weight: 700; margin: 0; letter-spacing: -.035em;
+    font-size: 3.2rem; font-weight: 700; margin: 0; letter-spacing: -.035em;
     line-height: 1.06; color: #1d1d1f;
+}
+#hero h1 .grad {
+    background: linear-gradient(90deg, #FF385C, #FF7A59);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
 }
 #hero p { margin: 16px auto 0; color: #6e6e73; font-size: 1.18rem; line-height: 1.5; max-width: 620px; }
 #hero .meta { margin-top: 22px; color: #86868b; font-size: .9rem; font-weight: 500; }
@@ -278,18 +278,18 @@ button[role="tab"]::after, button[role="tab"]::before { display: none !important
 .section-label p { font-size: 1.05rem; font-weight: 600; color: #1d1d1f !important; margin: 18px 4px 4px; letter-spacing: -.01em; }
 
 /* Buttons: quiet, precise */
-button { transition: transform .15s ease, box-shadow .2s ease, background .2s ease !important; }
+button { transition: transform .15s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease, color .2s ease !important; }
 button:hover { transform: translateY(-1px); }
 button.primary:hover { box-shadow: 0 4px 14px rgba(0,0,0,.22); }
 button.secondary:hover { border-color: #1d1d1f !important; }
 
 /* Live prediction label */
-#live-label .output-class { font-size: 2.6rem; font-weight: 700; color: #1d1d1f; letter-spacing: .02em; }
+#live-label .output-class { font-size: 2.6rem; font-weight: 700; color: #E31C5F; letter-spacing: .02em; }
 
 /* Detected letter + sentence */
 #detected-letter textarea {
     font-size: 3rem !important; font-weight: 700; text-align: center;
-    letter-spacing: .05em; color: #1d1d1f; font-family: var(--font-mono);
+    letter-spacing: .05em; color: #E31C5F; font-family: var(--font-mono);
 }
 #sentence-box textarea {
     font-size: 1.4rem !important; line-height: 1.55; letter-spacing: .08em;
@@ -302,18 +302,22 @@ button.secondary:hover { border-color: #1d1d1f !important; }
     margin: 0; display: flex; flex-direction: column; align-items: center;
     background: #ffffff; border: 1px solid #e8e8ed; border-radius: 14px; padding: 9px;
     animation: popIn .32s ease both; animation-delay: calc(var(--i, 0) * 40ms);
-    transition: transform .2s ease, box-shadow .2s ease;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
-.tts-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.tts-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.12); border-color: #FF385C; }
+.tts-card:hover figcaption { color: #E31C5F; }
 .tts-card img { width: 76px; height: 76px; object-fit: contain; background: #ffffff; border-radius: 8px; }
-.tts-card figcaption { margin-top: 6px; font-weight: 600; color: #1d1d1f; font-family: var(--font-mono); font-size: .9rem; }
+.tts-card figcaption { margin-top: 6px; font-weight: 600; color: #1d1d1f; font-family: var(--font-mono); font-size: .9rem; transition: color .2s ease; }
 .tts-card--text { justify-content: center; }
 .tts-glyph {
     width: 76px; height: 76px; display: flex; align-items: center;
     justify-content: center; font-size: 2.1rem; font-weight: 600; color: #86868b;
 }
 .tts-space { width: 26px; }
-.tts-empty { color: #6e6e73; padding: 24px 8px; font-size: 1rem; }
+.tts-empty {
+    color: #6e6e73; padding: 24px 8px; font-size: 1rem; text-align: center;
+    background: #FFF1F2; border: 1px dashed #FFD9DE; border-radius: 12px;
+}
 
 /* Candidate chips (Airbnb filter-chip style) */
 #candidates { gap: 8px; }
@@ -322,7 +326,21 @@ button.secondary:hover { border-color: #1d1d1f !important; }
     border: 1px solid #d2d2d7; border-radius: 999px; min-width: 0;
     font-family: var(--font-mono);
 }
-#candidates button:hover { border-color: #1d1d1f; background: #ffffff; }
+#candidates button:hover { border-color: #E31C5F; color: #E31C5F; background: #FFF1F2; }
+
+/* -------------------------------------------------------- empty states */
+#live-out .empty, #annotated-out .empty {
+    background: #FFF1F2;
+    border: 1px dashed #FFD9DE;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+}
+#live-out .empty svg, #annotated-out .empty svg { display: none; }
+#live-out .empty::after, #annotated-out .empty::after {
+    color: #6e6e73; font-size: .95rem; font-weight: 500;
+}
+#live-out .empty::after { content: "Detections appear here"; }
+#annotated-out .empty::after { content: "Your annotated frame appears here"; }
 
 /* ------------------------------------------------------------- footer */
 footer { display: none !important; }  /* Gradio's own footer */
@@ -342,7 +360,7 @@ with gr.Blocks(title="ASL Translator") as demo:
         </div>
         <div id="hero">
           <div class="eyebrow"><span class="dot"></span>Live demo</div>
-          <h1>Sign language,<br>understood.</h1>
+          <h1>Sign language,<br><span class="grad">understood.</span></h1>
           <p>Translate American Sign Language to text and back — live from your
              webcam, powered by a YOLOv8 detection model.</p>
           <div class="meta">
@@ -370,7 +388,10 @@ with gr.Blocks(title="ASL Translator") as demo:
                     height=360,
                 )
                 with gr.Column():
-                    live_out = gr.Image(label="Detection", height=300, interactive=False)
+                    live_out = gr.Image(
+                        label="Detection", height=300, interactive=False,
+                        elem_id="live-out",
+                    )
                     live_label = gr.Label(
                         label="Prediction", num_top_classes=N_CANDIDATES, elem_id="live-label"
                     )
@@ -401,7 +422,10 @@ with gr.Blocks(title="ASL Translator") as demo:
                     )
                     detect_btn = gr.Button("Detect", variant="primary")
                 with gr.Column():
-                    annotated = gr.Image(label="Detection", height=320, interactive=False)
+                    annotated = gr.Image(
+                        label="Detection", height=320, interactive=False,
+                        elem_id="annotated-out",
+                    )
                     detected = gr.Textbox(
                         label="Detected letter",
                         elem_id="detected-letter",
