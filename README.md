@@ -12,6 +12,14 @@ short_description: Real-time American Sign Language fingerspelling translator
 ---
 
 # 🤟 ASL Translator
+### 🏆 First Place — Drexel University Digital Development Competition
+
+Originally developed as a collaborative project in Summer 2024,
+earning the Best Project Award among 100+ competitors.
+
+The project has since evolved into an interactive computer vision
+application for real-time American Sign Language fingerspelling
+recognition using YOLOv8, PyTorch, and Gradio.
 
 Real-time **American Sign Language** fingerspelling translator. Show a hand sign to
 your webcam and it predicts the letter **live**; or type text and see it
